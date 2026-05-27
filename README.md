@@ -105,6 +105,7 @@ For local demos, `AUTO_CREATE_TABLES=true` allows the application to create tabl
 | --- | --- | --- |
 | `ENVIRONMENT` | Runtime environment name | `local` |
 | `LOG_LEVEL` | Logging level | `INFO` |
+| `AUTO_CREATE_TABLES` | Creates tables on startup for local demos | `true` |
 | `DATABASE_URL` | SQLAlchemy database URL | `postgresql+psycopg://postgres:postgres@localhost:5432/users` |
 
 ## API Examples
@@ -194,22 +195,28 @@ The `cloudbuild.yaml` pipeline:
 2. Runs tests with coverage.
 3. Builds the Docker image.
 4. Pushes it to Artifact Registry.
-5. Deploys to Cloud Run.
+5. Runs Alembic migrations through a Cloud Run Job.
+6. Deploys to Cloud Run.
 
-Before running Cloud Build, create an Artifact Registry repository named `apps` and provide a production database URL:
+Before running Cloud Build, create an Artifact Registry repository named `apps` and store the production database URL in Secret Manager:
 
 ```bash
 gcloud artifacts repositories create apps \
   --repository-format=docker \
   --location=us-central1
+
+printf "%s" "postgresql+psycopg://USER:PASSWORD@HOST:5432/DB" | \
+  gcloud secrets create user-management-database-url --data-file=-
 ```
 
 Submit the build:
 
 ```bash
 gcloud builds submit \
-  --substitutions=_REGION=us-central1,_SERVICE_NAME=user-management-api,_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@HOST:5432/DB"
+  --substitutions=_REGION=us-central1,_SERVICE_NAME=user-management-api,_ARTIFACT_REPOSITORY=apps,_DATABASE_URL_SECRET=user-management-database-url
 ```
+
+Detailed deployment instructions are available in [`docs/deployment-gcp.md`](docs/deployment-gcp.md).
 
 ## Git Workflow
 

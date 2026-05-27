@@ -1,7 +1,9 @@
 substitutions:
   _REGION: us-central1
   _SERVICE_NAME: user-management-api
-  _DATABASE_URL: ""
+  _ARTIFACT_REPOSITORY: apps
+  _DATABASE_URL_SECRET: user-management-database-url
+  _RUN_MIGRATIONS_JOB: user-management-migrations
 
 steps:
   - name: python:3.12-slim
@@ -18,14 +20,50 @@ steps:
     args:
       - build
       - -t
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/apps/${_SERVICE_NAME}:$SHORT_SHA
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}:$SHORT_SHA
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}:latest
       - .
 
   - name: gcr.io/cloud-builders/docker
     id: Push Docker image
     args:
       - push
-      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/apps/${_SERVICE_NAME}:$SHORT_SHA
+      - --all-tags
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    id: Create or update migration job
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        gcloud run jobs describe ${_RUN_MIGRATIONS_JOB} --region=${_REGION} >/dev/null 2>&1 \
+          && gcloud run jobs update ${_RUN_MIGRATIONS_JOB} \
+            --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}:$SHORT_SHA \
+            --region=${_REGION} \
+            --set-secrets=DATABASE_URL=${_DATABASE_URL_SECRET}:latest \
+            --set-env-vars=ENVIRONMENT=production,LOG_LEVEL=INFO,AUTO_CREATE_TABLES=false \
+            --command=alembic \
+            --args=upgrade,head \
+          || gcloud run jobs create ${_RUN_MIGRATIONS_JOB} \
+            --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}:$SHORT_SHA \
+            --region=${_REGION} \
+            --set-secrets=DATABASE_URL=${_DATABASE_URL_SECRET}:latest \
+            --set-env-vars=ENVIRONMENT=production,LOG_LEVEL=INFO,AUTO_CREATE_TABLES=false \
+            --command=alembic \
+            --args=upgrade,head
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    id: Run database migrations
+    entrypoint: gcloud
+    args:
+      - run
+      - jobs
+      - execute
+      - ${_RUN_MIGRATIONS_JOB}
+      - --region=${_REGION}
+      - --wait
 
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     id: Deploy to Cloud Run
@@ -34,12 +72,13 @@ steps:
       - run
       - deploy
       - ${_SERVICE_NAME}
-      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/apps/${_SERVICE_NAME}:$SHORT_SHA
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}:$SHORT_SHA
       - --region=${_REGION}
       - --platform=managed
       - --allow-unauthenticated
-      - --set-env-vars=ENVIRONMENT=production,LOG_LEVEL=INFO,DATABASE_URL=${_DATABASE_URL}
+      - --set-secrets=DATABASE_URL=${_DATABASE_URL_SECRET}:latest
+      - --set-env-vars=ENVIRONMENT=production,LOG_LEVEL=INFO,AUTO_CREATE_TABLES=false
 
 images:
-  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/apps/${_SERVICE_NAME}:$SHORT_SHA
-
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}:$SHORT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}:latest
