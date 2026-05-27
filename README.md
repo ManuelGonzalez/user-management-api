@@ -2,6 +2,17 @@
 
 RESTful API for user management built with FastAPI, SQLAlchemy and PostgreSQL. It implements complete CRUD operations, request validation, consistent error handling, structured logging, automated tests and a Cloud Build pipeline for Google Cloud Run.
 
+## Contents
+
+- [Technical Decisions](#technical-decisions)
+- [API Features](#api-features)
+- [Run Locally](#run-locally)
+- [Database Migrations](#database-migrations)
+- [API Examples](#api-examples)
+- [Tests](#tests)
+- [Cloud Build and Deployment](#cloud-build-and-deployment)
+- [Git Workflow](#git-workflow)
+
 ## Technical Decisions
 
 - **FastAPI** was selected because it provides high-performance request handling, automatic OpenAPI documentation and first-class Pydantic validation.
@@ -18,6 +29,7 @@ RESTful API for user management built with FastAPI, SQLAlchemy and PostgreSQL. I
 - Optional filters by `role` and `active`.
 - Health check endpoint for deployment probes.
 - Swagger/OpenAPI documentation at `/docs`.
+- Versioned database migrations with Alembic.
 
 ## User Model
 
@@ -68,6 +80,24 @@ The API will be available at:
 - `http://localhost:8080`
 - `http://localhost:8080/docs`
 - `http://localhost:8080/health`
+
+## Database Migrations
+
+Alembic is included to manage schema changes in production-like environments.
+
+Run migrations against the configured `DATABASE_URL`:
+
+```bash
+alembic upgrade head
+```
+
+Create a new migration after model changes:
+
+```bash
+alembic revision --autogenerate -m "describe change"
+```
+
+For local demos, `AUTO_CREATE_TABLES=true` allows the application to create tables on startup. For production, prefer `AUTO_CREATE_TABLES=false` and run Alembic as part of the release process.
 
 ## Environment Variables
 
@@ -126,6 +156,8 @@ Delete a user:
 curl -X DELETE http://localhost:8080/users/1
 ```
 
+Additional executable examples are available in [`docs/api-examples.http`](docs/api-examples.http).
+
 ## Tests
 
 Run the automated test suite:
@@ -144,6 +176,15 @@ The suite covers:
 - Get by id.
 - Partial update.
 - Delete and not-found behavior.
+- OpenAPI route documentation.
+
+Static analysis:
+
+```bash
+ruff check .
+```
+
+Architecture details are documented in [`docs/architecture.md`](docs/architecture.md).
 
 ## Cloud Build and Deployment
 
@@ -176,8 +217,9 @@ Suggested branch structure:
 
 - `main`
 - `feature/project-setup`
-- `feature/user-crud`
-- `feature/tests-and-docs`
+- `feature/database-migrations`
+- `feature/api-hardening`
+- `feature/documentation`
 - `feature/cloud-deployment`
 
 Each branch should be merged through a Pull Request with a clear description and test evidence.
@@ -196,4 +238,3 @@ curl -X POST https://advana-challenge-check-api-cr-k4hdbggvoq-uc.a.run.app/softw
     "api_url": "YOUR_CLOUD_RUN_URL"
   }'
 ```
-

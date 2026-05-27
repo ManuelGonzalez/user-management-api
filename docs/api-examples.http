@@ -1,0 +1,65 @@
+@baseUrl = http://localhost:8080
+
+### Health check
+GET {{baseUrl}}/health
+
+### Create user
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "username": "manuel.gonzalez",
+  "email": "manuel@example.com",
+  "first_name": "Manuel",
+  "last_name": "Gonzalez",
+  "role": "user",
+  "active": true
+}
+
+### List users
+GET {{baseUrl}}/users?skip=0&limit=50
+
+### Filter users
+GET {{baseUrl}}/users?role=admin&active=true
+
+### Get user by id
+GET {{baseUrl}}/users/1
+
+### Patch user
+PATCH {{baseUrl}}/users/1
+Content-Type: application/json
+
+{
+  "first_name": "Manu",
+  "role": "admin"
+}
+
+### Delete user
+DELETE {{baseUrl}}/users/1
+
+### Conflict example: duplicate email
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "username": "another.user",
+  "email": "manuel@example.com",
+  "first_name": "Another",
+  "last_name": "User",
+  "role": "guest",
+  "active": true
+}
+
+### Validation example: invalid role
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "username": "invalid.role",
+  "email": "invalid@example.com",
+  "first_name": "Invalid",
+  "last_name": "Role",
+  "role": "owner",
+  "active": true
+}
+
