@@ -14,6 +14,7 @@ class Settings(BaseSettings):
         validation_alias="DATABASE_URL",
     )
     log_level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
+    auto_create_tables: bool = Field(default=True, validation_alias="AUTO_CREATE_TABLES")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -23,4 +24,3 @@ def get_settings() -> Settings:
     """Return cached application settings."""
 
     return Settings()
-

@@ -20,6 +20,7 @@ services:
     environment:
       ENVIRONMENT: local
       LOG_LEVEL: INFO
+      AUTO_CREATE_TABLES: "true"
       DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/users
     ports:
       - "8080:8080"
@@ -29,4 +30,3 @@ services:
 
 volumes:
   postgres_data:
-

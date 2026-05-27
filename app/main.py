@@ -19,9 +19,10 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Create database tables on startup for simple Cloud Run deployments."""
+    """Initialize local database tables when explicitly enabled."""
 
-    Base.metadata.create_all(bind=engine)
+    if settings.auto_create_tables:
+        Base.metadata.create_all(bind=engine)
     logger.info("application_started", extra={"environment": settings.environment})
     yield
 
