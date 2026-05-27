@@ -7,13 +7,21 @@ from app.api.errors import validate_unique_user_fields
 from app.db.session import get_db
 from app.models.user import UserRole
 from app.repositories import users as user_repository
+from app.schemas.errors import ErrorResponse
 from app.schemas.user import UserCreate, UserRead, UserUpdate
 
 router = APIRouter(prefix="/users", tags=["users"])
 DbSession = Annotated[Session, Depends(get_db)]
+not_found_response = {404: {"model": ErrorResponse}}
+conflict_response = {409: {"model": ErrorResponse}}
 
 
-@router.post("", response_model=UserRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=UserRead,
+    status_code=status.HTTP_201_CREATED,
+    responses=conflict_response,
+)
 def create_user(payload: UserCreate, db: DbSession) -> UserRead:
     """Create a user profile when username and email are unique."""
 
@@ -34,7 +42,7 @@ def list_users(
     return user_repository.list_users(db, skip=skip, limit=limit, role=role, active=active)
 
 
-@router.get("/{user_id}", response_model=UserRead)
+@router.get("/{user_id}", response_model=UserRead, responses=not_found_response)
 def get_user(user_id: int, db: DbSession) -> UserRead:
     """Return one user by id."""
 
@@ -44,7 +52,11 @@ def get_user(user_id: int, db: DbSession) -> UserRead:
     return user
 
 
-@router.patch("/{user_id}", response_model=UserRead)
+@router.patch(
+    "/{user_id}",
+    response_model=UserRead,
+    responses={**not_found_response, **conflict_response},
+)
 def update_user(
     user_id: int,
     payload: UserUpdate,
@@ -65,7 +77,7 @@ def update_user(
     return user_repository.update_user(db, user, payload)
 
 
-@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT, responses=not_found_response)
 def delete_user(user_id: int, db: DbSession) -> Response:
     """Delete a user profile permanently."""
 

@@ -3,6 +3,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from starlette.requests import Request
+from starlette.responses import Response
 
 from app.api.routes.health import router as health_router
 from app.api.routes.users import router as users_router
@@ -33,6 +37,18 @@ app = FastAPI(
     description="RESTful API for user management with validation, persistence and tests.",
     lifespan=lifespan,
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> Response:
+    """Log validation errors before delegating to FastAPI's default 422 response."""
+
+    logger.info(
+        "request_validation_failed",
+        extra={"path": request.url.path, "errors": exc.errors()},
+    )
+    return await request_validation_exception_handler(request, exc)
+
 
 app.include_router(health_router)
 app.include_router(users_router)
