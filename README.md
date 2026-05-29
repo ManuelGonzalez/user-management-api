@@ -9,6 +9,7 @@ RESTful API for user management built with FastAPI, SQLAlchemy and PostgreSQL. I
 - [Run Locally](#run-locally)
 - [Database Migrations](#database-migrations)
 - [API Examples](#api-examples)
+- [Swagger and Postman](#swagger-and-postman)
 - [Tests](#tests)
 - [Cloud Build and Deployment](#cloud-build-and-deployment)
 - [Git Workflow](#git-workflow)
@@ -158,6 +159,19 @@ curl -X DELETE http://localhost:8080/users/1
 ```
 
 Additional executable examples are available in [`docs/api-examples.http`](docs/api-examples.http).
+
+## Swagger and Postman
+
+The deployed API documentation is available at:
+
+- Swagger UI: <https://user-management-api-kfgfcpryhq-uc.a.run.app/docs>
+- ReDoc: <https://user-management-api-kfgfcpryhq-uc.a.run.app/redoc>
+- OpenAPI JSON: <https://user-management-api-kfgfcpryhq-uc.a.run.app/openapi.json>
+
+Repository artifacts:
+
+- Swagger/OpenAPI notes: [`docs/swagger.md`](docs/swagger.md)
+- Postman collection: [`docs/postman_collection.json`](docs/postman_collection.json)
 
 ## Tests
 
